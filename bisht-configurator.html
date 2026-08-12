@@ -293,25 +293,24 @@ details .body b{color:var(--ink);font-weight:600}
     <section class="screen" id="s-intro">
       <div class="introBody">
         <div class="eyebrow">مشالح ملكية بصناعة الأحساء</div>
-        <h1 class="mark">بشتك، كما تريده</h1>
+        <h1 class="mark">بشت من رملة</h1>
         <div class="rule"></div>
-        <p>اختر الصناعة واللون والنقشة والمقاس، ونتولّى الباقي حتى يصلك بشتك.</p>
+        <p>اختر أدق تفاصيل البشت بسلاسة، والباقي علينا</p>
       </div>
       <div class="next"><button class="btn" onclick="goTo('s-craft')">ابدأ</button></div>
     </section>
 
     <!-- صناعة -->
     <section class="screen" id="s-craft">
-      <div class="eyebrow">الصناعة</div>
-      <h2>كيف يُصنع بشتك؟</h2>
-      <div class="sub">كلا الطريقتين من ورش الأحساء</div>
+      <h2>اختر طريقة صناعة البشت</h2>
+      <div class="sub"></div>
       <div class="craft" data-v="يدوية" data-price="5000" onclick="pickCraft(this)" tabindex="0" role="button" onkeydown="kb(event,this)">
-        <div class="head"><h3><i></i>يدوية</h3><div class="price">٥٠٠٠<small>ريال</small></div></div>
-        <p>خياطة يدوية كاملة على أيدي حرفيّي الأحساء، لكل غرزة أثرها.</p>
+        <div class="head"><h3><i></i>حياكة يدوية</h3><div class="price">٥٠٠٠<small>ريال</small></div></div>
+        <p>حياكة يدوية كاملة على أيدي حرفيّي الأحساء</p>
       </div>
       <div class="craft" data-v="ماكينه" data-price="2500" onclick="pickCraft(this)" tabindex="0" role="button" onkeydown="kb(event,this)">
         <div class="head"><h3><i></i>ماكينه</h3><div class="price">٢٥٠٠<small>ريال</small></div></div>
-        <p>صناعة دقيقة بالماكينة، إتقان ثابت بتفاصيل الأحساء نفسها.</p>
+        <p>صنع بالآلات الحديثة واليد</p>
       </div>
     </section>
 
@@ -344,14 +343,14 @@ details .body b{color:var(--ink);font-weight:600}
     <section class="screen" id="s-ard">
       <div class="eyebrow">عرض الزري</div>
       <h2>اختر عرض الزري</h2>
-      <div class="sub">العرض بالسنتيمتر</div>
+      <div class="sub">العرض بالانش</div>
       <div id="ardList"></div>
       <div class="next"><button class="btn" id="ardNext" disabled onclick="goTo('s-reveal');fireReveal()">التالي</button></div>
     </section>
 
     <!-- reveal -->
     <section class="screen" id="s-reveal">
-      <div class="eyebrow">زريك</div>
+      <div class="eyebrow">الزري</div>
       <h2>هذا زري بشتك</h2>
       <div id="revealWrap"><img id="revealImg" alt="نقشة الزري"></div>
       <div id="revealSpec"></div>
@@ -525,8 +524,8 @@ const NAQSHAT = [
   {v:"سبعه ثمانيه", img:"naqsha_sabaa"},
   {v:"متوسع", img:"naqsha_mutawassi"},
 ];
-const MAKSAR = ["اسود","فضي","اسود وفضي مدبل"];
-const ARD = [{v:"4.5",tag:"الأكثر شيوعًا"},{v:"5",tag:""},{v:"5.5",tag:""}];
+const MAKSAR = ["اسود","فضي","اسود و فضي (مدبل)"];
+const ARD = [{v:"4.5",tag:"المعتاد"},{v:"5",tag:""},{v:"5.5",tag:""}];
 
 const order = {
   craft:null, price:null, color:null, naqsha:null,
