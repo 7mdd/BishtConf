@@ -1,0 +1,460 @@
+{%- comment -%}
+  فحص المنتج بالتمرير — Scroll-driven inspection sequence
+  Min Ramla · premium Saudi bisht
+
+  A sticky, viewport-height stage holding up to five stacked frames.
+  The section is (frames × 100vh) tall; scrolling crossfades between
+  frames at each 20% of section progress (opacity only, 300ms).
+  Each frame carries a hand-drawn annotation: a 1.3px line from the
+  frame edge to the detail, ending in a small open circle, with a
+  short Arabic caption. The line draws in over 500ms on activation
+  and is removed instantly on the way out.
+
+  All five images preload eagerly; a frame whose image has not
+  finished loading holds the previous frame instead of showing blank.
+  Scrolling is never intercepted — progress is read passively from
+  scroll position only. prefers-reduced-motion renders a plain
+  vertical stack with captions beneath.
+{%- endcomment -%}
+
+{%- assign frame_count = section.blocks.size -%}
+
+<section
+  id="ScrollInspect-{{ section.id }}"
+  class="scroll-inspect"
+  dir="rtl"
+  data-scroll-inspect
+  style="--si-frames: {{ frame_count | at_least: 1 }};"
+>
+  <div class="scroll-inspect__track" data-si-track>
+    <div class="scroll-inspect__stage" data-si-stage>
+      {%- for block in section.blocks -%}
+        {%- liquid
+          assign caption = block.settings.caption | strip | truncatewords: 6, ''
+          assign alt = caption
+          if block.settings.image.alt != blank
+            assign alt = block.settings.image.alt
+          endif
+        -%}
+        <figure
+          class="scroll-inspect__frame{% if forloop.first %} is-shown is-active{% endif %}"
+          data-si-frame
+          style="--si-dx: {{ block.settings.detail_x }}; --si-dy: {{ block.settings.detail_y }};"
+          {{ block.shopify_attributes }}
+        >
+          {%- if block.settings.image -%}
+            <link rel="preload" as="image" href="{{ block.settings.image | image_url: width: 1800 }}">
+            <img
+              class="scroll-inspect__img"
+              src="{{ block.settings.image | image_url: width: 1800 }}"
+              srcset="
+                {{ block.settings.image | image_url: width: 900 }} 900w,
+                {{ block.settings.image | image_url: width: 1400 }} 1400w,
+                {{ block.settings.image | image_url: width: 1800 }} 1800w
+              "
+              sizes="100vw"
+              width="{{ block.settings.image.width }}"
+              height="{{ block.settings.image.height }}"
+              alt="{{ alt | escape }}"
+              loading="eager"
+              decoding="async"
+              {% if forloop.first %}fetchpriority="high"{% endif %}
+              data-si-img
+            >
+          {%- else -%}
+            {{ 'lifestyle-1' | placeholder_svg_tag: 'scroll-inspect__img scroll-inspect__img--placeholder' }}
+          {%- endif -%}
+
+          {%- if caption != blank -%}
+            <div
+              class="scroll-inspect__ann scroll-inspect__ann--{{ block.settings.line_edge }} scroll-inspect__ann--cap-{{ block.settings.caption_side }}"
+              aria-hidden="true"
+            >
+              <span class="scroll-inspect__line"></span>
+              {%- comment -%} SVG circle: CSS border-width snaps 1.3px to whole device pixels; an SVG stroke keeps the true 1.3px weight. {%- endcomment -%}
+              <svg class="scroll-inspect__dot" viewBox="0 0 12 12" width="12" height="12" focusable="false">
+                <circle cx="6" cy="6" r="5.35" fill="none" stroke="#632938" stroke-width="1.3"/>
+              </svg>
+              <span class="scroll-inspect__caption">{{ caption | escape }}</span>
+            </div>
+            <figcaption class="scroll-inspect__stack-caption">{{ caption | escape }}</figcaption>
+          {%- endif -%}
+        </figure>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{%- style -%}
+  #ScrollInspect-{{ section.id }}{
+    --si-maroon: #632938;
+    --si-cream: #F4F1EA;
+    --si-ink: #221B18;
+  }
+
+  #ScrollInspect-{{ section.id }} .scroll-inspect__track{
+    height: calc(var(--si-frames) * 100vh);
+    height: calc(var(--si-frames) * 100svh);
+  }
+
+  #ScrollInspect-{{ section.id }} .scroll-inspect__stage{
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--si-ink);
+  }
+
+  #ScrollInspect-{{ section.id }} .scroll-inspect__frame{
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms ease;
+  }
+  #ScrollInspect-{{ section.id }} .scroll-inspect__frame.is-shown{
+    opacity: 1;
+  }
+
+  #ScrollInspect-{{ section.id }} .scroll-inspect__img{
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* ---------- annotation ---------- */
+  #ScrollInspect-{{ section.id }} .scroll-inspect__ann{
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  #ScrollInspect-{{ section.id }} .scroll-inspect__line{
+    position: absolute;
+    top: calc(var(--si-dy) * 1% - 0.65px);
+    height: 1.3px;
+    background: var(--si-maroon);
+    transform: scaleX(0);
+  }
+  #ScrollInspect-{{ section.id }} .scroll-inspect__ann--right .scroll-inspect__line{
+    right: 0;
+    width: calc(100% - (var(--si-dx) * 1%) - 6px);
+    transform-origin: 100% 50%;
+  }
+  #ScrollInspect-{{ section.id }} .scroll-inspect__ann--left .scroll-inspect__line{
+    left: 0;
+    width: calc((var(--si-dx) * 1%) - 6px);
+    transform-origin: 0 50%;
+  }
+
+  #ScrollInspect-{{ section.id }} .scroll-inspect__dot{
+    position: absolute;
+    left: calc(var(--si-dx) * 1% - 6px);
+    top: calc(var(--si-dy) * 1% - 6px);
+    width: 12px;
+    height: 12px;
+    display: block;
+    opacity: 0;
+  }
+
+  #ScrollInspect-{{ section.id }} .scroll-inspect__caption{
+    position: absolute;
+    max-width: min(46%, 320px);
+    font-family: "Nassim Arabic Pro", "Noto Naskh Arabic", serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--si-cream);
+    text-shadow: 0 1px 3px rgba(34, 27, 24, 0.45);
+    opacity: 0;
+  }
+  #ScrollInspect-{{ section.id }} .scroll-inspect__ann--right .scroll-inspect__caption{
+    right: 18px;
+    text-align: right;
+  }
+  #ScrollInspect-{{ section.id }} .scroll-inspect__ann--left .scroll-inspect__caption{
+    left: 18px;
+    text-align: left;
+  }
+  #ScrollInspect-{{ section.id }} .scroll-inspect__ann--cap-above .scroll-inspect__caption{
+    bottom: calc(100% - (var(--si-dy) * 1%) + 12px);
+  }
+  #ScrollInspect-{{ section.id }} .scroll-inspect__ann--cap-below .scroll-inspect__caption{
+    top: calc((var(--si-dy) * 1%) + 12px);
+  }
+
+  /* Draw-in transitions exist only on the active frame, so on
+     deactivation the annotation reverts to hidden with no transition
+     (removed instantly) even while the frame itself is crossfading. */
+  #ScrollInspect-{{ section.id }} .scroll-inspect__frame.is-active .scroll-inspect__line{
+    transform: scaleX(1);
+    transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  #ScrollInspect-{{ section.id }} .scroll-inspect__frame.is-active .scroll-inspect__dot{
+    opacity: 1;
+    transition: opacity 120ms linear 420ms;
+  }
+  #ScrollInspect-{{ section.id }} .scroll-inspect__frame.is-active .scroll-inspect__caption{
+    opacity: 1;
+    transition: opacity 200ms ease 380ms;
+  }
+
+  #ScrollInspect-{{ section.id }} .scroll-inspect__stack-caption{
+    display: none;
+  }
+
+  /* ---------- reduced motion: plain vertical stack ---------- */
+  @media (prefers-reduced-motion: reduce){
+    #ScrollInspect-{{ section.id }} .scroll-inspect__track{
+      height: auto;
+    }
+    #ScrollInspect-{{ section.id }} .scroll-inspect__stage{
+      position: static;
+      height: auto;
+      overflow: visible;
+      background: none;
+    }
+    #ScrollInspect-{{ section.id }} .scroll-inspect__frame{
+      position: static;
+      opacity: 1;
+      pointer-events: auto;
+      transition: none;
+      margin: 0 0 40px;
+    }
+    #ScrollInspect-{{ section.id }} .scroll-inspect__img{
+      position: static;
+      height: auto;
+      aspect-ratio: 4 / 5;
+    }
+    #ScrollInspect-{{ section.id }} .scroll-inspect__ann{
+      display: none;
+    }
+    #ScrollInspect-{{ section.id }} .scroll-inspect__stack-caption{
+      display: block;
+      font-family: "Nassim Arabic Pro", "Noto Naskh Arabic", serif;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--si-maroon);
+      padding: 10px 18px 0;
+      text-align: right;
+    }
+  }
+{%- endstyle -%}
+
+<script>
+  (function () {
+    'use strict';
+
+    function initScrollInspect(root) {
+      if (root.dataset.siInit) return;
+      root.dataset.siInit = '1';
+
+      var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (reduced.matches) return;
+
+      var track = root.querySelector('[data-si-track]');
+      var stage = root.querySelector('[data-si-stage]');
+      var frames = Array.prototype.slice.call(root.querySelectorAll('[data-si-frame]'));
+      if (!track || !stage || frames.length < 2) return;
+
+      /* Preload tracking: a frame whose image has not finished loading
+         holds the previous frame instead of showing blank. */
+      var loaded = frames.map(function (frame, i) {
+        var img = frame.querySelector('[data-si-img]');
+        if (!img) return true;
+        if (img.complete && img.naturalWidth > 0) return true;
+        img.addEventListener('load', function () { loaded[i] = true; update(); }, { once: true });
+        img.addEventListener('error', function () { loaded[i] = true; update(); }, { once: true });
+        return false;
+      });
+
+      var current = 0;
+
+      function setActive(target) {
+        if (target === current) return;
+        current = target;
+        /* Frames at or before the current index stay opaque underneath,
+           so each 300ms opacity transition reads as a clean crossfade
+           with no dip to the background. Only the current frame carries
+           its annotation. */
+        frames.forEach(function (frame, i) {
+          frame.classList.toggle('is-shown', i <= target);
+          frame.classList.toggle('is-active', i === target);
+        });
+      }
+
+      function update() {
+        if (reduced.matches) return;
+        var rect = track.getBoundingClientRect();
+        var range = rect.height - stage.offsetHeight;
+        if (range <= 0) return;
+        var progress = Math.min(Math.max(-rect.top / range, 0), 1);
+        var target = Math.min(frames.length - 1, Math.floor(progress * frames.length));
+        if (!loaded[target]) return; /* hold the frame we're on */
+        setActive(target);
+      }
+
+      /* Passive listeners only — scroll position is read, never
+         intercepted, so the page always scrolls at normal speed. */
+      var ticking = false;
+      function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(function () {
+          ticking = false;
+          update();
+        });
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll, { passive: true });
+      update();
+    }
+
+    function initAll(scope) {
+      Array.prototype.forEach.call(
+        (scope || document).querySelectorAll('[data-scroll-inspect]'),
+        initScrollInspect
+      );
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { initAll(); });
+    } else {
+      initAll();
+    }
+
+    document.addEventListener('shopify:section:load', function (event) {
+      initAll(event.target);
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "فحص المنتج بالتمرير",
+  "tag": "div",
+  "max_blocks": 5,
+  "blocks": [
+    {
+      "type": "frame",
+      "name": "لقطة",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "الصورة"
+        },
+        {
+          "type": "text",
+          "id": "caption",
+          "label": "التعليق",
+          "info": "ست كلمات كحد أقصى — يُقتطع تلقائيًا."
+        },
+        {
+          "type": "range",
+          "id": "detail_x",
+          "label": "موضع التفصيلة أفقيًا",
+          "min": 10,
+          "max": 90,
+          "step": 1,
+          "unit": "%",
+          "default": 50
+        },
+        {
+          "type": "range",
+          "id": "detail_y",
+          "label": "موضع التفصيلة عموديًا",
+          "min": 10,
+          "max": 90,
+          "step": 1,
+          "unit": "%",
+          "default": 50
+        },
+        {
+          "type": "select",
+          "id": "line_edge",
+          "label": "بداية الخط",
+          "options": [
+            { "value": "right", "label": "من الحافة اليمنى" },
+            { "value": "left", "label": "من الحافة اليسرى" }
+          ],
+          "default": "right"
+        },
+        {
+          "type": "select",
+          "id": "caption_side",
+          "label": "موضع التعليق",
+          "info": "اختر الجهة التي لا تغطي التفصيلة.",
+          "options": [
+            { "value": "above", "label": "فوق الخط" },
+            { "value": "below", "label": "تحت الخط" }
+          ],
+          "default": "above"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "فحص المنتج بالتمرير",
+      "blocks": [
+        {
+          "type": "frame",
+          "settings": {
+            "caption": "زري مشغول يدويًا بخيط الذهب",
+            "detail_x": 42,
+            "detail_y": 38,
+            "line_edge": "right",
+            "caption_side": "above"
+          }
+        },
+        {
+          "type": "frame",
+          "settings": {
+            "caption": "حافة المكسر مع القيطان",
+            "detail_x": 55,
+            "detail_y": 62,
+            "line_edge": "left",
+            "caption_side": "above"
+          }
+        },
+        {
+          "type": "frame",
+          "settings": {
+            "caption": "ملمس القماش الصوفي الفاخر",
+            "detail_x": 48,
+            "detail_y": 45,
+            "line_edge": "right",
+            "caption_side": "below"
+          }
+        },
+        {
+          "type": "frame",
+          "settings": {
+            "caption": "شارة الدار على البطانة الداخلية",
+            "detail_x": 50,
+            "detail_y": 40,
+            "line_edge": "right",
+            "caption_side": "above"
+          }
+        },
+        {
+          "type": "frame",
+          "settings": {
+            "caption": "تغليف محكم قبل التسليم",
+            "detail_x": 45,
+            "detail_y": 55,
+            "line_edge": "left",
+            "caption_side": "below"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
